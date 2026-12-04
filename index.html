@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Control de Camillas</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Barlow+Semi+Condensed:wght@600;700&display=swap">
+<style>
+/* Barra lateral de secciones + tablero; en teléfono las secciones pasan arriba */
+:root{--bg:#eef3f4;--card:#fff;--fg:#14262b;--mut:#566b71;--line:#d3dfe2;--acc:#0b6e73;--on:#fff;--warn:#8a5300;--warnbg:#fff0d1;--bad:#a3241d;--badbg:#fde4e1;
+--f:'Atkinson Hyperlegible',system-ui,sans-serif;--h:'Barlow Semi Condensed','Arial Narrow',sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e191c;--card:#162428;--fg:#e4eef0;--mut:#9ab0b5;--line:#2a3d42;--acc:#5cc5c6;--on:#062325;--warn:#ffcb6b;--warnbg:#3a2c0e;--bad:#ff9d94;--badbg:#44201d;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e191c;--card:#162428;--fg:#e4eef0;--mut:#9ab0b5;--line:#2a3d42;--acc:#5cc5c6;--on:#062325;--warn:#ffcb6b;--warnbg:#3a2c0e;--bad:#ff9d94;--badbg:#44201d;color-scheme:dark}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{background:var(--bg);color:var(--fg);font:15px/1.45 var(--f)}
+#app{padding-block:16px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;grid-template-columns:190px minmax(0,1fr);gap:20px;max-width:1200px;margin:auto}
+h1,h2,h3{font-family:var(--h);margin:0;line-height:1.15;text-wrap:balance}h1{font-size:22px}h2{font-size:26px}h3{font-size:18px}
+nav{display:flex;flex-direction:column;gap:4px;align-self:start}
+nav a{color:var(--fg);text-decoration:none;padding:9px 12px;border-radius:6px}nav a[aria-current]{background:var(--acc);color:var(--on);font-weight:700}
+main a{color:var(--acc)}
+main{display:flex;flex-direction:column;gap:16px;min-width:0}
+.head{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:6px;padding:7px 12px}
+button.p{background:var(--acc);border-color:var(--acc);color:var(--on);font-weight:700}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px;min-width:0}
+.stats b{display:block;font:700 30px/1.1 var(--h)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:16px;align-items:start}
+.list{display:flex;flex-direction:column}
+.row{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.row:first-child{border-top:0}
+.grow{flex:1 1 180px;min-width:0;overflow-wrap:anywhere}
+.bed{font:700 17px var(--h);min-width:64px;text-align:center;border:2px solid var(--acc);border-radius:5px;padding:3px 6px;font-variant-numeric:tabular-nums}
+.mut{color:var(--mut);font-size:13px}.num{font-variant-numeric:tabular-nums}
+.tag{font-size:13px;border-radius:4px;padding:2px 8px;border:1px solid var(--line)}.w{background:var(--warnbg);color:var(--warn)}.b{background:var(--badbg);color:var(--bad)}
+.al{padding:9px 12px;border-radius:6px;display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;align-items:center;margin-top:8px}
+.note{font-size:13px;padding:8px 12px;border-radius:6px;background:var(--warnbg);color:var(--warn)}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}
+#modal form{background:var(--card);border-radius:10px;padding:18px;width:min(460px,100%);max-height:100%;overflow:auto;display:flex;flex-direction:column;gap:10px}
+label{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--mut)}
+input,select,textarea{font:15px var(--f);padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);width:100%}
+@media(max-width:760px){#app{grid-template-columns:minmax(0,1fr)}nav{flex-direction:row;flex-wrap:wrap}nav h1{width:100%}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+body{margin:0}#login{display:flex;min-height:100vh;align-items:center;justify-content:center;padding:16px}#fl{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:22px;width:min(360px,100%);display:flex;flex-direction:column;gap:12px}
+</style>
+</head>
+<body>
+<div id="login" hidden><form id="fl"><h1>Control de Camillas</h1>
+<label>Usuario o correo<input id="u" autocomplete="username" required></label>
+<label>Contraseña<input id="c" type="password" autocomplete="current-password" required></label>
+<div class="note" id="le" hidden></div><button class="p">Entrar</button></form></div>
+<div id="app" hidden><nav id="nav"></nav><main id="main"></main></div>
+<div id="modal" hidden></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script type="module">
+import {firebaseConfig} from "./firebase-config.js";
+import {initializeApp} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+import {getAuth,signInWithEmailAndPassword,signOut,onAuthStateChanged,setPersistence,browserSessionPersistence} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+import {getFirestore,collection,doc,getDoc,setDoc,deleteDoc,onSnapshot} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+const VISTAS={panel:'Panel principal',pacientes:'Pacientes',vitales:'Signos vitales',comunicacion:'Comunicación',piel:'Cuidado de la piel',turno:'Cambio de turno'};
+const H=36e5, LIM_POS=2*H;
+const D={pacientes:{},mensajes:{},turnos:{},app:{}};
+let db=null, yo='', aviso='Cargando datos de la nube…', fallo='', ocupado=false, bajas=[];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const hora=t=>t?new Date(t).toLocaleTimeString('es-DO',{hour:'numeric',minute:'2-digit'}):'—';
+const fecha=t=>new Date(t).toLocaleString('es-DO',{day:'2-digit',month:'2-digit',year:'numeric',hour:'numeric',minute:'2-digit'});
+const dur=ms=>{const m=Math.max(0,Math.floor(ms/6e4));return m<60?m+' min':Math.floor(m/60)+' h '+(m%60)+' min'};
+const nom=p=>p?p.nombre+' '+p.inicial+'.':'Paciente';
+const turno=()=>D.app.turno;
+const todos=()=>Object.entries(D.pacientes).map(([id,p])=>({id,...p})).sort((a,b)=>a.llegada-b.llegada);
+const activos=()=>todos().filter(p=>!p.alta);
+const msgs=()=>Object.entries(D.mensajes).map(([id,m])=>({id,...m})).sort((a,b)=>b.hora-a.hora);
+const solicitudes=()=>msgs().filter(m=>m.tipo==='ayuda'&&!m.atendido);
+const pendientes=()=>activos().flatMap(p=>(p.cuidados||[]).filter(c=>!c.hecho).map(c=>({p,c})));
+const posVencida=p=>p.cama&&Date.now()-p.posHora>LIM_POS;
+
+/* ---------- guardado ---------- */
+const cola={};
+function escribir(col,id,val){
+  if(val===null) delete D[col][id]; else D[col][id]=val;
+  render();
+  if(!db) return Promise.resolve(true);
+  const k=col+'/'+id;
+  if(!navigator.onLine){fallo='Sin internet: el cambio no se ha confirmado en la nube.';render()}
+  return cola[k]=(cola[k]||Promise.resolve()).then(()=>val===null?deleteDoc(doc(db,col,id)):setDoc(doc(db,col,id),val))
+    .then(()=>true,e=>{fallo='No se pudo guardar el último cambio ('+(e.code||'error')+'). Verifique la conexión y repítalo.';render();return false});
+}
+function cambiarPac(id,fn,evento){
+  if(!D.pacientes[id]) return;
+  const p=JSON.parse(JSON.stringify(D.pacientes[id]));
+  fn(p);
+  if(evento) (p.eventos=p.eventos||[]).push({h:Date.now(),t:evento,por:yo});
+  return escribir('pacientes',id,p);
+}
+
+/* ---------- vistas ---------- */
+const btn=(a,id,txt,cls='',extra='')=>`<button class="${cls}" data-a="${a}" data-id="${esc(id)}" ${extra}>${txt}</button>`;
+const caja=(t,c,der='')=>`<section class="box"><div class="head"><h3>${t}</h3>${der}</div>${c}</section>`;
+const lista=(arr,f,vacio)=>arr.length?`<div class="list">${arr.map(f).join('')}</div>`:`<p class="mut">${vacio}</p>`;
+const cama=p=>`<span class="bed">${p.cama?esc(p.cama):'Sin cama'}</span>`;
+const quien=p=>`<b>${esc(nom(p))}</b> <span class="mut">${esc(p.codigo)}</span>`;
+
+function alertas(){
+  const a=[];
+  solicitudes().forEach(m=>{const p=D.pacientes[m.pac];a.push(['b',`Solicitud de ayuda recibida: ${esc(nom(p))}${p?.cama?', cama '+esc(p.cama):''}. ${esc(m.texto)} (${hora(m.hora)})`,btn('atender',m.id,'Marcar atendida')])});
+  activos().filter(posVencida).forEach(p=>a.push(['w',`Revisar cambio de posición: ${esc(nom(p))}, cama ${esc(p.cama)}. Hace ${dur(Date.now()-p.posHora)}.`,btn('posicion',p.id,'Registrar cambio')]));
+  const t=turno();
+  if(t&&Date.now()>t.inicio+(t.horas-1)*H) a.push(['w',`Entrega de turno pendiente. El turno termina a las ${hora(t.inicio+t.horas*H)}`,'<a href="#turno">Ir a cambio de turno</a>']);
+  return a.length?a.map(([c,x,b])=>`<div class="al ${c}"><span class="grow">${x}</span>${b}</div>`).join(''):'<p class="mut">Sin alertas en este momento.</p>';
+}
+const filaPac=p=>`<div class="row">${cama(p)}<div class="grow">${quien(p)}<div class="mut">Última vuelta: ${p.vuelta?hora(p.vuelta)+' (hace '+dur(Date.now()-p.vuelta)+')':'aún sin vuelta'}</div></div>${btn('vuelta',p.id,'Registrar vuelta')}</div>`;
+
+const V={
+panel(){
+  const a=activos(),t=turno();
+  return `<div class="stats">
+  <div class="box"><b class="num">${a.length}</b>Pacientes registrados</div>
+  <div class="box"><b class="num">${pendientes().length}</b>Cuidados pendientes</div>
+  <div class="box"><b class="num">${solicitudes().length}</b>Solicitudes</div>
+  <div class="box"><b>${t?esc(t.nombre):'—'}</b>Turno actual<div class="mut">${t?esc(t.medico)+', desde '+hora(t.inicio):'Sin turno iniciado'}</div></div></div>
+  ${caja('Alertas y recordatorios',alertas())}
+  <div class="cols">${caja('Pacientes de la unidad',lista(a,filaPac,'No hay pacientes registrados.'))}
+  ${caja('Orden de llegada',lista(a.map((p,i)=>({...p,n:i+1})),p=>`<div class="row"><b class="num">${p.n}.</b><div class="grow">${quien(p)}<div class="mut">Llegó ${hora(p.llegada)} a ${esc(p.area)}</div></div>${cama(p)}</div>`,'Nadie ha llegado todavía.'))}</div>
+  ${caja('Cuidados pendientes',lista(pendientes(),({p,c})=>`<div class="row">${cama(p)}<div class="grow">${esc(c.t)}<div class="mut">${esc(nom(p))}</div></div>${btn('hecho',p.id,'Marcar hecho','',`data-c="${esc(c.id)}"`)}</div>`,'Todo al día.'))}`;
+},
+pacientes(){
+  return caja('Pacientes del día',lista(todos(),p=>`<div class="row">${cama(p)}<div class="grow">${quien(p)}<div>${esc(p.motivo)}</div><div class="mut">${esc(p.area)}. Entrada ${fecha(p.llegada)}</div>
+  <div class="num">${p.alta?'Salida '+hora(p.alta)+'. ':''}${p.cama&&p.camaDesde?'<span class="tag">En camilla '+dur((p.alta||Date.now())-p.camaDesde)+'</span>':'<span class="tag">En espera '+dur((p.alta||Date.now())-p.llegada)+'</span>'}</div></div>
+  ${p.alta?'<span class="tag">Egresado</span>':btn('cama',p.id,p.cama?'Cambiar cama':'Asignar cama')+btn('cuidado',p.id,'Añadir cuidado')+btn('egreso',p.id,'Dar salida')}</div>`,'Registre la primera entrada con “Registrar entrada”.'));
+},
+vitales(){
+  return caja('Signos vitales',lista(activos(),p=>{const s=p.vitales||[];return `<div class="row">${cama(p)}<div class="grow">${quien(p)}
+  ${s.length?s.slice(-3).reverse().map(v=>`<div class="num">${hora(v.h)}: PA ${esc(v.pa)}, FC ${esc(v.fc)}, FR ${esc(v.fr)}, T ${esc(v.temp)} °C, SpO₂ ${esc(v.spo)} %</div>`).join(''):'<div class="mut">Sin tomas registradas.</div>'}</div>${btn('vital',p.id,'Registrar toma')}</div>`},'No hay pacientes activos.'));
+},
+comunicacion(){
+  return caja('Solicitudes y mensajes del turno',lista(msgs(),m=>{const p=D.pacientes[m.pac];return `<div class="row"><span class="tag ${m.tipo==='ayuda'&&!m.atendido?'b':''}">${m.tipo==='ayuda'?(m.atendido?'Ayuda atendida':'Pide ayuda'):'Nota'}</span><div class="grow">${esc(m.texto)}<div class="mut">${p?esc(nom(p))+'. ':'General. '}${esc(m.por)}, ${hora(m.hora)}</div></div>${m.tipo==='ayuda'&&!m.atendido?btn('atender',m.id,'Marcar atendida'):''}</div>`},'Sin mensajes en este turno.'),btn('mensaje','','Nuevo mensaje o solicitud','p'));
+},
+piel(){
+  return caja('Cuidado de la piel y cambios de posición',lista(activos().filter(p=>p.cama),p=>`<div class="row">${cama(p)}<div class="grow">${quien(p)}<div>Posición: ${esc(p.posicion||'sin registrar')}. Piel: ${esc(p.piel||'sin evaluar')}</div><div><span class="tag ${posVencida(p)?'w':''}">${posVencida(p)?'Revisar: ':''}hace ${dur(Date.now()-p.posHora)}</span></div></div>${btn('posicion',p.id,'Registrar cambio')}</div>`,'No hay pacientes en camilla.')+'<p class="mut">El recordatorio salta a las 2 horas del último cambio. Ajuste el intervalo según el protocolo de su unidad.</p>');
+},
+turno(){
+  const t=turno();
+  const arch=Object.entries(D.turnos).map(([id,x])=>({id,...x})).sort((a,b)=>b.fin-a.fin);
+  return caja('Turno en curso',t?`<p><b>${esc(t.nombre)}</b>, ${esc(t.medico)}. Inició ${fecha(t.inicio)}.</p><p class="mut">Al entregar, se archiva lo ocurrido (vueltas, signos, cuidados, mensajes y salidas). Los pacientes activos y sus pendientes pasan al turno siguiente.</p>${btn('entregar','','Entregar turno','p')}`:`<p class="mut">No hay turno iniciado.</p>${btn('iniciar','','Iniciar turno','p')}`)
+  +caja('Turnos archivados',lista(arch,x=>`<div class="row"><div class="grow"><b>${esc(x.nombre)}, ${esc(x.medico)}</b><div class="mut">${fecha(x.inicio)} a ${fecha(x.fin)} · Recibe: ${esc(x.recibe)}</div></div>${btn('pdf',x.id,'Descargar PDF')}</div>`,'Aquí aparecerá cada turno entregado.'));
+}};
+
+function render(){
+  const v=VISTAS[location.hash.slice(1)]?location.hash.slice(1):'panel';
+  $('#nav').innerHTML='<h1>Control de Camillas</h1>'+Object.entries(VISTAS).map(([k,n])=>`<a href="#${k}" ${k===v?'aria-current="page"':''}>${n}</a>`).join('');
+  const vacio=!turno()&&!todos().length&&!/^(Conectando|Cargando)/.test(aviso);
+  $('#main').innerHTML=`<div class="head"><span class="mut">Sesión: ${esc(yo)}. ${esc(aviso)}</span>${btn('salir','','Cerrar sesión')}</div><div class="note">Prototipo: use solo datos ficticios.</div>${fallo?`<div class="al b">${esc(fallo)}</div>`:''}
+  <div class="head"><h2>${VISTAS[v]}</h2>${btn('entrada','','Registrar entrada','p')}</div>
+  ${vacio?`<div class="box">Todavía no hay datos. ${btn('ejemplo','','Cargar pacientes de ejemplo')} ${btn('iniciar','','Iniciar turno')}</div>`:''}${V[v]()}`;
+}
+
+/* ---------- formularios ---------- */
+function modal(titulo,campos,ok,onOk){
+  const m=$('#modal');
+  m.innerHTML=`<form><h3>${titulo}</h3>${campos}<div class="note" id="err" hidden></div><div class="head"><button type="button" id="no">Cancelar</button><button class="p">${ok}</button></div></form>`;
+  m.hidden=false;
+  $('#no').onclick=()=>m.hidden=true;
+  m.querySelector('form').onsubmit=async e=>{
+    e.preventDefault();
+    const f=Object.fromEntries([...new FormData(e.target)].map(([k,v])=>[k,v.trim()]));
+    const error=onOk(f);
+    if(error){$('#err').textContent=error;$('#err').hidden=false}else if(m.querySelector('form')===e.target) m.hidden=true;
+  };
+  m.querySelector('input,select,textarea')?.focus();
+}
+const inp=(n,l,extra='required')=>`<label>${l}<input id="f_${n}" name="${n}" maxlength="120" ${extra}></label>`;
+const sel=(n,l,ops)=>`<label>${l}<select id="f_${n}" name="${n}">${ops.map(o=>`<option>${o}</option>`).join('')}</select></label>`;
+const camaOcupada=(c,id)=>c&&activos().some(p=>p.id!==id&&p.cama.toLowerCase()===c.toLowerCase());
+
+const A={
+entrada(){modal('Registrar entrada',inp('nombre','Primer nombre')+inp('apellido','Primer apellido (solo se guarda la inicial)')+sel('area','Área',['Emergencias','Consultorio'])+inp('motivo','Motivo de consulta')+inp('cama','Número de cama (vacío si queda en espera)',''),'Registrar',f=>{
+  if(!f.nombre||!f.apellido||!f.motivo) return 'Complete nombre, apellido y motivo.';
+  if(camaOcupada(f.cama)) return 'La cama '+f.cama+' ya está ocupada.';
+  const n=Date.now(),id=uid();
+  escribir('pacientes',id,{codigo:'P-'+id.slice(-5).toUpperCase(),nombre:f.nombre,inicial:f.apellido[0].toUpperCase(),area:f.area,motivo:f.motivo,cama:f.cama,llegada:n,camaDesde:f.cama?n:0,posHora:n,vuelta:0,vitales:[],cuidados:[],eventos:[{h:n,t:'Entrada a '+f.area+': '+f.motivo,por:yo}]});
+})},
+cama(id){modal('Cama de '+esc(nom(D.pacientes[id])),inp('cama','Número de cama'),'Guardar',f=>{
+  if(!f.cama) return 'Escriba el número de cama.';
+  if(camaOcupada(f.cama,id)) return 'La cama '+f.cama+' ya está ocupada.';
+  cambiarPac(id,p=>{if(!p.cama){p.camaDesde=Date.now();p.posHora=Date.now()}p.cama=f.cama},'Asignado a cama '+f.cama);
+})},
+vuelta(id){modal('Vuelta a '+esc(nom(D.pacientes[id])),inp('nota','Observación (opcional)',''),'Registrar vuelta',f=>{cambiarPac(id,p=>p.vuelta=Date.now(),'Vuelta médica'+(f.nota?': '+f.nota:''))})},
+cuidado(id){modal('Cuidado pendiente',inp('t','Qué hay que hacer'),'Añadir',f=>{if(!f.t)return 'Describa el cuidado.';cambiarPac(id,p=>(p.cuidados=p.cuidados||[]).push({id:uid(),t:f.t,hecho:0}),'Cuidado indicado: '+f.t)})},
+hecho(id,el){const c=D.pacientes[id]?.cuidados.find(x=>x.id===el.dataset.c);if(c)cambiarPac(id,p=>p.cuidados.find(x=>x.id===c.id).hecho=Date.now(),'Cuidado realizado: '+c.t)},
+egreso(id){modal('Dar salida a '+esc(nom(D.pacientes[id])),inp('d','Destino (alta, traslado, ingreso a sala…)'),'Dar salida',f=>{if(!f.d)return 'Indique el destino.';cambiarPac(id,p=>p.alta=Date.now(),'Salida: '+f.d)})},
+vital(id){modal('Signos vitales de '+esc(nom(D.pacientes[id])),inp('pa','Presión arterial (mmHg)','required placeholder="120/80"')+inp('fc','Frecuencia cardíaca (lpm)','required inputmode="numeric"')+inp('fr','Frecuencia respiratoria (rpm)','required inputmode="numeric"')+inp('temp','Temperatura (°C)','required inputmode="decimal"')+inp('spo','Saturación de oxígeno (%)','required inputmode="numeric"'),'Guardar toma',f=>{
+  if(!/^\d{2,3}\/\d{2,3}$/.test(f.pa)) return 'Escriba la presión como 120/80.';
+  if([f.fc,f.fr,f.temp,f.spo].some(x=>!(Number(x.replace(',','.'))>0))||Number(f.spo)>100) return 'Revise los valores: deben ser números y la saturación no pasa de 100.';
+  cambiarPac(id,p=>{p.vitales=[...(p.vitales||[]),{h:Date.now(),...f}]},`Signos: PA ${f.pa}, FC ${f.fc}, FR ${f.fr}, T ${f.temp}, SpO2 ${f.spo}`);
+})},
+posicion(id){modal('Cambio de posición: '+esc(nom(D.pacientes[id])),sel('pos','Posición',['Decúbito supino','Lateral izquierdo','Lateral derecho','Semi-Fowler','Decúbito prono'])+sel('piel','Estado de la piel',['Íntegra','Enrojecimiento','Lesión presente'])+inp('nota','Observación (opcional)',''),'Registrar cambio',f=>{cambiarPac(id,p=>{p.posicion=f.pos;p.piel=f.piel;p.posHora=Date.now()},`Posición: ${f.pos}. Piel: ${f.piel}. ${f.nota}`)})},
+mensaje(){const a=activos();modal('Nuevo mensaje o solicitud',sel('tipo','Tipo',['Solicitud de ayuda','Nota para el equipo'])+`<label>Paciente<select id="f_pac" name="pac"><option value="">General</option>${a.map(p=>`<option value="${esc(p.id)}">${esc(nom(p))} (${esc(p.codigo)})</option>`).join('')}</select></label>`+inp('texto','Mensaje'),'Enviar',f=>{
+  if(!f.texto) return 'Escriba el mensaje.';
+  escribir('mensajes',uid(),{tipo:f.tipo[0]==='S'?'ayuda':'nota',pac:f.pac,texto:f.texto,hora:Date.now(),por:yo,atendido:0});
+})},
+atender(id){const m=D.mensajes[id];if(m)escribir('mensajes',id,{...m,atendido:Date.now()})},
+iniciar(){modal('Iniciar turno',inp('medico','Médico en turno')+sel('nombre','Turno',['Matutino','Vespertino','Nocturno'])+sel('horas','Duración (horas)',['12','8','6','24']),'Iniciar turno',f=>{if(!f.medico)return 'Escriba el nombre del médico.';escribir('app','turno',{medico:f.medico,nombre:f.nombre,horas:+f.horas,inicio:Date.now()})})},
+entregar(){const t=turno();modal('Entregar turno',inp('recibe','Médico que recibe')+sel('nombre','Turno que inicia',['Matutino','Vespertino','Nocturno'])+sel('horas','Duración (horas)',['12','8','6','24'])+'<label>Notas de entrega<textarea id="f_notas" name="notas" rows="4" maxlength="2000"></textarea></label>','Archivar y entregar',f=>{
+  if(!f.recibe) return 'Escriba quién recibe el turno.';
+  entregar(t,f);
+})},
+async pdf(id){
+  const x=D.turnos[id];if(!x)return;
+  if(!window.jspdf){fallo='No se cargó el generador de PDF. Revise la conexión y recargue.';return render()}
+  const doc=new window.jspdf.jsPDF();let y=18;
+  const linea=(s,size=10,bold=false)=>{doc.setFont('helvetica',bold?'bold':'normal');doc.setFontSize(size);
+    doc.splitTextToSize(String(s).replace(/₂/g,'2').replace(/…/g,'...'),180).forEach(l=>{if(y>282){doc.addPage();y=18}doc.text(l,15,y);y+=size*.5})};
+  linea('Entrega de turno (prototipo)',16,true);
+  linea(`Turno ${x.nombre}. Entrega: ${x.medico}. Recibe: ${x.recibe}`);
+  linea(`Desde ${fecha(x.inicio)} hasta ${fecha(x.fin)}`);y+=3;
+  linea('Notas de entrega',12,true);linea(x.notas||'Sin notas.');
+  x.pacientes.forEach(p=>{y+=4;linea(`${p.quien} (${p.codigo}), cama ${p.cama||'sin asignar'}${p.salida?', egresado':''}`,12,true);linea('Motivo: '+p.motivo);
+    p.eventos.forEach(e=>linea(`${fecha(e.h)}  ${e.t}${e.por?' ('+e.por+')':''}`));p.pendientes.forEach(c=>linea('Pendiente: '+c))});
+  y+=4;linea('Comunicación',12,true);x.mensajes.forEach(m=>linea(`${fecha(m.hora)}  ${m.tipo==='ayuda'?'Ayuda':'Nota'}${m.quien?' ['+m.quien+']':''}: ${m.texto}${m.tipo==='ayuda'?(m.atendido?' (atendida)':' (PENDIENTE)'):''}`));
+  doc_save(doc,x);
+},
+salir(){signOut(auth)},
+ejemplo(){
+  const n=Date.now(),m=n-6e4;
+  const base=(nombre,inicial,cod,area,motivo,c,ll,pos,vu)=>({codigo:cod,nombre,inicial,area,motivo,cama:c,llegada:n-ll*H,camaDesde:c?n-ll*H:0,posHora:n-pos*H,vuelta:vu?n-vu*H:0,posicion:c?'Semi-Fowler':'',piel:c?'Íntegra':'',vitales:[],cuidados:[],eventos:[{h:n-ll*H,t:'Entrada a '+area+': '+motivo,por:'Dra. Ejemplo'}]});
+  const a=base('María','R','P-EJ001','Emergencias','Dolor abdominal','E-01',5,2.5,1);
+  a.vitales=[{h:m,pa:'118/76',fc:'84',fr:'18',temp:'37.1',spo:'98'}];a.cuidados=[{id:'c1',t:'Reevaluar dolor',hecho:0}];
+  const b=base('José','M','P-EJ002','Emergencias','Caída con trauma de cadera','E-02',3,.5,.4);b.cuidados=[{id:'c2',t:'Revisar resultado de radiografía',hecho:0}];
+  escribir('app','turno',{medico:'Dra. Ejemplo',nombre:'Matutino',horas:12,inicio:n-11.2*H});
+  escribir('pacientes','ej1',a);escribir('pacientes','ej2',b);
+  escribir('pacientes','ej3',base('Ana','P','P-EJ003','Consultorio','Control de presión arterial','',1,0,0));
+  escribir('mensajes','ejm1',{tipo:'ayuda',pac:'ej2',texto:'Necesita apoyo para movilizarse.',hora:m,por:'Enfermería (ejemplo)',atendido:0});
+}};
+
+function doc_save(pdf,x){pdf.save('turno-'+new Date(x.fin).toISOString().slice(0,16).replace(/[:T]/g,'-')+'.pdf')}
+async function entregar(t,f){
+  if(!navigator.onLine){fallo='Sin internet no se puede entregar el turno.';return render()}
+  if(ocupado||!t) return; ocupado=true; fallo='';
+  const fin=Date.now(), ps=todos(), ms=msgs();
+  const ok=await escribir('turnos',uid(),{medico:t.medico,nombre:t.nombre,inicio:t.inicio,fin,recibe:f.recibe,notas:f.notas,
+    pacientes:ps.map(p=>({quien:nom(p),codigo:p.codigo,cama:p.cama,motivo:p.motivo,salida:p.alta||0,eventos:p.eventos||[],pendientes:(p.cuidados||[]).filter(c=>!c.hecho).map(c=>c.t)})),
+    mensajes:ms.map(m=>({...m,quien:D.pacientes[m.pac]?nom(D.pacientes[m.pac]):''}))});
+  if(ok){ /* solo se limpia si el archivo quedó guardado */
+    for(const {id,...p} of ps) escribir('pacientes',id,p.alta?null:{...p,eventos:[],cuidados:(p.cuidados||[]).filter(c=>!c.hecho),vitales:(p.vitales||[]).slice(-1)});
+    for(const m of ms) if(!(m.tipo==='ayuda'&&!m.atendido)) escribir('mensajes',m.id,null);
+    escribir('app','turno',{medico:f.recibe,nombre:f.nombre,horas:+f.horas,inicio:fin});
+    location.hash='turno';
+  }else{fallo='El turno NO se entregó porque no se pudo guardar el archivo. Intente de nuevo.';render()}
+  ocupado=false;
+}
+
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!ocupado)A[b.dataset.a](b.dataset.id,b)});
+addEventListener('hashchange',render);
+setInterval(()=>{if(db)render()},30000);
+
+const app=initializeApp(firebaseConfig), auth=getAuth(app), nube=getFirestore(app);
+const error=t=>{$('#le').textContent=t;$('#le').hidden=!t};
+$('#fl').onsubmit=async e=>{
+  e.preventDefault();error('');
+  let u=$('#u').value.trim().toLowerCase();
+  if(!u.includes('@')) u+='@camillas.example';
+  try{await setPersistence(auth,browserSessionPersistence);await signInWithEmailAndPassword(auth,u,$('#c').value);$('#c').value=''}
+  catch(x){error('No se pudo entrar. Revise usuario, contraseña y conexión.')}
+};
+onAuthStateChanged(auth,async user=>{
+  bajas.forEach(f=>f());bajas=[];db=null;
+  for(const k in D) D[k]={};
+  $('#modal').hidden=true;$('#app').hidden=true;$('#login').hidden=false;
+  if(!user) return;
+  let ficha;
+  try{ficha=await getDoc(doc(nube,'usuarios',user.uid))}catch(x){ficha=null}
+  if(!ficha?.exists()||ficha.data().activo!==true){error('Su cuenta no está autorizada. Pida acceso al administrador.');return signOut(auth)}
+  yo=ficha.data().nombre||user.email;db=nube;fallo='';aviso='Cargando datos de la nube…';
+  $('#login').hidden=true;$('#app').hidden=false;render();
+  const listos=new Set();
+  for(const col of Object.keys(D)) bajas.push(onSnapshot(collection(db,col),{includeMetadataChanges:true},s=>{
+    D[col]=Object.fromEntries(s.docs.map(d=>[d.id,d.data()]));
+    if(!s.metadata.fromCache) listos.add(col);
+    if(listos.size===4) aviso='Datos en la nube.';
+    render();
+  },()=>{fallo='Se perdió el acceso a la nube. Cierre sesión y vuelva a entrar.';render()}));
+});
+</script>
+
+</body>
+</html>
