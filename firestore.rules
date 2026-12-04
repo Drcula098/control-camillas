@@ -1,0 +1,19 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function autorizado() {
+      return request.auth != null
+        && get(/databases/$(database)/documents/usuarios/$(request.auth.uid)).data.activo == true;
+    }
+    // Las fichas de usuario solo se crean desde la consola
+    match /usuarios/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
+    }
+    match /pacientes/{id} { allow read, write: if autorizado(); }
+    match /mensajes/{id}  { allow read, write: if autorizado(); }
+    match /app/{id}       { allow read, write: if autorizado(); }
+    // El archivo de turnos no se puede modificar ni borrar desde la página
+    match /turnos/{id}    { allow read, create: if autorizado(); }
+  }
+}
